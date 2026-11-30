@@ -40,6 +40,7 @@ URL = _CFG.get("SUPABASE_URL", "")
 KEY = _CFG.get("SUPABASE_SERVICE_ROLE_KEY") or _CFG.get("SUPABASE_ANON_KEY", "")
 PAT = _CFG.get("SUPABASE_PAT", "")
 CTX = ssl.create_default_context()
+HTTP_TIMEOUT = int(os.environ.get("SUPABASE_HTTP_TIMEOUT", "5"))  # 2026-11-30: 原 30s，单线程事件循环会被拖死
 
 
 class SupabaseError(Exception):
@@ -61,7 +62,7 @@ def _req(method, table, body=None, params=None, key=None):
         headers["Prefer"] = "return=representation"
     req = urllib.request.Request(url, data=data, headers=headers, method=method)
     try:
-        r = urllib.request.urlopen(req, timeout=30, context=CTX)
+        r = urllib.request.urlopen(req, timeout=HTTP_TIMEOUT, context=CTX)
         return json.loads(r.read().decode() or "[]")
     except urllib.error.HTTPError as e:
         raise SupabaseError(e.code, e.read().decode()[:300])
